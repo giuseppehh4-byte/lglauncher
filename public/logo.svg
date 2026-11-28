@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <title>LGLauncher</title>
+  <!-- Base: quadrato con angoli molto arrotondati, nero carbone -->
+  <rect x="16" y="16" width="480" height="480" rx="120" ry="120" fill="#0E1113"/>
+  <!-- Barra superiore verde smeraldo con punta a freccia verso destra -->
+  <polygon points="112,138 326,138 398,184 326,230 112,230" fill="#4ADE80"/>
+  <!-- Piccolo quadrato verde menta sovrapposto sul lato destro -->
+  <rect x="282" y="160" width="46" height="46" rx="4" fill="#DCFCE7"/>
+  <!-- Barra inferiore verde menta tagliata obliquamente a destra -->
+  <polygon points="160,266 400,266 348,350 160,350" fill="#DCFCE7"/>
+  <!-- Blocchetto quadrato verde smeraldo agganciato in basso a sinistra -->
+  <rect x="112" y="314" width="76" height="76" rx="6" fill="#4ADE80"/>
+</svg>

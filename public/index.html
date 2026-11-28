@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LGLauncher — Launcher Desktop 3D per Minecraft: Java Edition</title>
+  <link rel="icon" type="image/svg+xml" href="logo.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-void: #0E1113;
+      --bg-card: #161B1E;
+      --bg-card-elevated: #1C2327;
+      --border-subtle: rgba(220, 252, 231, 0.10);
+      --border-emerald: rgba(74, 222, 128, 0.35);
+      --emerald: #4ADE80;
+      --emerald-dark: #16A34A;
+      --emerald-deep: #14532D;
+      --mint: #DCFCE7;
+      --text-muted: #94A3B8;
+      --shadow-3d: 0 14px 0 #07090A, 0 24px 48px rgba(0, 0, 0, 0.65);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background-color: var(--bg-void);
+      color: var(--mint);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+      line-height: 1.6;
+    }
+
+    /* Background 3D Canvas */
+    #bg-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .grid-overlay {
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(74, 222, 128, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(74, 222, 128, 0.03) 1px, transparent 1px);
+      background-size: 48px 48px;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .container {
+      position: relative;
+      z-index: 2;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Navbar */
+    header {
+      position: sticky;
+      top: 16px;
+      z-index: 50;
+      padding: 0 24px;
+    }
+
+    .nav-bar {
+      max-width: 1180px;
+      margin: 0 auto;
+      background: rgba(22, 27, 30, 0.85);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border-subtle);
+      border-bottom: 4px solid #090B0D;
+      border-radius: 18px;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      text-decoration: none;
+      color: var(--mint);
+    }
+
+    .brand img {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      box-shadow: 0 4px 12px rgba(74, 222, 128, 0.25);
+    }
+
+    .brand-title {
+      font-weight: 900;
+      font-size: 1.25rem;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-title span {
+      color: var(--emerald);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+    }
+
+    .nav-links a {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.95rem;
+      transition: color 0.2s;
+    }
+
+    .nav-links a:hover {
+      color: var(--emerald);
+    }
+
+    /* Tactile 3D Buttons */
+    .btn-3d {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      background: var(--emerald);
+      color: #08120B;
+      font-weight: 800;
+      font-size: 1rem;
+      padding: 14px 28px;
+      border-radius: 14px;
+      text-decoration: none;
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 6px 0 var(--emerald-dark), 0 12px 24px rgba(74, 222, 128, 0.28);
+      transform: translateY(0);
+      transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.15s ease;
+    }
+
+    .btn-3d:hover {
+      filter: brightness(1.06);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 0 var(--emerald-dark), 0 16px 32px rgba(74, 222, 128, 0.35);
+    }
+
+    .btn-3d:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 var(--emerald-dark), 0 6px 12px rgba(74, 222, 128, 0.2);
+    }
+
+    .btn-3d-secondary {
+      background: var(--bg-card-elevated);
+      color: var(--mint);
+      border: 1px solid var(--border-subtle);
+      box-shadow: 0 6px 0 #090C0E, 0 12px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .btn-3d-secondary:hover {
+      border-color: var(--border-emerald);
+      box-shadow: 0 8px 0 #090C0E, 0 16px 28px rgba(0, 0, 0, 0.55);
+    }
+
+    .btn-3d-secondary:active {
+      box-shadow: 0 2px 0 #090C0E;
+    }
+
+    .btn-sm {
+      padding: 10px 18px;
+      font-size: 0.9rem;
+      border-radius: 11px;
+    }
+
+    /* Hero Section */
+    .hero {
+      padding: 84px 0 64px;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 48px;
+      align-items: center;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(74, 222, 128, 0.12);
+      border: 1px solid var(--border-emerald);
+      color: var(--emerald);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      margin-bottom: 20px;
+    }
+
+    .badge-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 10px var(--emerald);
+    }
+
+    h1 {
+      font-size: clamp(2.4rem, 4.5vw, 3.8rem);
+      font-weight: 900;
+      line-height: 1.08;
+      letter-spacing: -0.03em;
+      margin-bottom: 20px;
+    }
+
+    h1 .highlight {
+      color: var(--emerald);
+      text-shadow: 0 0 32px rgba(74, 222, 128, 0.3);
+    }
+
+    .hero-desc {
+      font-size: 1.12rem;
+      color: var(--text-muted);
+      margin-bottom: 32px;
+      max-width: 580px;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* 3D Showcase Mockup Card */
+    .launcher-preview-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-emerald);
+      border-radius: 24px;
+      padding: 24px;
+      box-shadow: var(--shadow-3d), 0 0 60px rgba(74, 222, 128, 0.12);
+      transform-style: preserve-3d;
+      transition: transform 0.2s ease;
+    }
+
+    .window-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 16px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .window-dots {
+      display: flex;
+      gap: 8px;
+    }
+
+    .window-dots span {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: #2C353B;
+    }
+
+    .window-dots span:first-child { background: #EF4444; }
+    .window-dots span:nth-child(2) { background: #F59E0B; }
+    .window-dots span:nth-child(3) { background: var(--emerald); }
+
+    .preview-stage {
+      background: radial-gradient(circle at 50% 35%, rgba(74, 222, 128, 0.16), #0B0E10 75%);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 24px;
+      text-align: center;
+      margin-bottom: 18px;
+    }
+
+    .preview-logo-3d {
+      width: 96px;
+      height: 96px;
+      margin: 0 auto 14px;
+      filter: drop-shadow(0 12px 20px rgba(74, 222, 128, 0.35));
+      animation: floatLogo 3.6s ease-in-out infinite;
+    }
+
+    @keyframes floatLogo {
+      0%, 100% { transform: translateY(0px) rotateY(0deg); }
+      50% { transform: translateY(-8px) rotateY(10deg); }
+    }
+
+    .preview-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .stat-pill {
+      background: rgba(22, 27, 30, 0.9);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 10px 8px;
+      font-size: 0.78rem;
+    }
+
+    .stat-pill strong {
+      display: block;
+      color: var(--emerald);
+      font-size: 0.92rem;
+    }
+
+    /* Section Styling */
+    section {
+      padding: 72px 0;
+    }
+
+    .section-header {
+      text-align: center;
+      max-width: 680px;
+      margin: 0 auto 48px;
+    }
+
+    .section-header h2 {
+      font-size: clamp(1.9rem, 3.2vw, 2.6rem);
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      margin-bottom: 12px;
+    }
+
+    .section-header p {
+      color: var(--text-muted);
+      font-size: 1.05rem;
+    }
+
+    /* Features Grid */
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 22px;
+    }
+
+    .card-3d {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-bottom: 6px solid #080A0C;
+      border-radius: 20px;
+      padding: 26px;
+      transition: transform 0.18s ease, border-color 0.2s ease;
+    }
+
+    .card-3d:hover {
+      transform: translateY(-5px);
+      border-color: var(--border-emerald);
+    }
+
+    .card-icon {
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      background: rgba(74, 222, 128, 0.12);
+      border: 1px solid var(--border-emerald);
+      color: var(--emerald);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.35rem;
+      margin-bottom: 16px;
+      font-weight: 800;
+    }
+
+    .card-3d h3 {
+      font-size: 1.18rem;
+      font-weight: 800;
+      margin-bottom: 8px;
+      color: var(--mint);
+    }
+
+    .card-3d p {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+    }
+
+    /* Download & Versions Section */
+    .download-box {
+      background: linear-gradient(145deg, #161B1E 0%, #101417 100%);
+      border: 1px solid var(--border-emerald);
+      border-bottom: 8px solid #07090A;
+      border-radius: 26px;
+      padding: 36px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+    }
+
+    .download-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      padding-bottom: 28px;
+      border-bottom: 1px solid var(--border-subtle);
+      margin-bottom: 28px;
+    }
+
+    .versions-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .version-row {
+      background: var(--bg-card-elevated);
+      border: 1px solid var(--border-subtle);
+      border-bottom: 4px solid #090C0E;
+      border-radius: 16px;
+      padding: 18px 22px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      transition: border-color 0.2s;
+    }
+
+    .version-row:hover {
+      border-color: var(--border-emerald);
+    }
+
+    .version-info {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .version-title-line {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .version-tag {
+      background: var(--emerald);
+      color: #07120A;
+      font-weight: 800;
+      font-size: 0.78rem;
+      padding: 3px 10px;
+      border-radius: 8px;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .version-tag.beta {
+      background: #FACC15;
+      color: #141103;
+    }
+
+    .version-filename {
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--mint);
+    }
+
+    .version-meta {
+      font-size: 0.86rem;
+      color: var(--text-muted);
+    }
+
+    .demo-alert {
+      background: rgba(250, 204, 21, 0.1);
+      border: 1px solid rgba(250, 204, 21, 0.35);
+      color: #FEF08A;
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-size: 0.88rem;
+      margin-bottom: 18px;
+    }
+
+    /* Deploy Guide Box */
+    .deploy-guide {
+      margin-top: 32px;
+      background: #0B0E10;
+      border: 1px dashed var(--border-emerald);
+      border-radius: 16px;
+      padding: 22px;
+    }
+
+    .deploy-guide h4 {
+      color: var(--emerald);
+      font-size: 1rem;
+      margin-bottom: 8px;
+    }
+
+    .code-inline {
+      font-family: 'JetBrains Mono', monospace;
+      background: #161B1E;
+      color: var(--emerald);
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 0.88rem;
+    }
+
+    footer {
+      border-top: 1px solid var(--border-subtle);
+      padding: 36px 0;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+
+    @media (max-width: 900px) {
+      .hero {
+        grid-template-columns: 1fr;
+        padding-top: 48px;
+      }
+      .nav-links {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="bg-canvas"></canvas>
+  <div class="grid-overlay"></div>
+
+  <header>
+    <nav class="nav-bar">
+      <a href="#" class="brand">
+        <img src="logo.svg" alt="LGLauncher Logo" />
+        <span class="brand-title">LG<span>Launcher</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="#funzionalita">Cosa Dimostra</a>
+        <a href="#download">Download</a>
+        <a href="#versioni">Versioni</a>
+        <a href="#deploy">Guida Firebase</a>
+      </div>
+      <a href="#versioni" class="btn-3d btn-sm">Scarica .EXE</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <!-- HERO -->
+    <section class="hero">
+      <div>
+        <div class="badge">
+          <span class="badge-dot"></span>
+          <span>Minecraft: Java Edition • 3D Desktop Experience</span>
+        </div>
+        <h1>Il Launcher 3D di nuova generazione per <span class="highlight">Minecraft</span>.</h1>
+        <p class="hero-desc">
+          <strong>LGLauncher</strong> unisce grafica 3D reattiva, visualizzazione skin a 360°, installazione automatica di Java e accesso diretto a tutte le versioni ufficiali Mojang in un'unica app desktop veloce e senza terminali invasivi.
+        </p>
+        <div class="hero-actions">
+          <a href="#download" class="btn-3d" id="hero-download-btn">
+            <span>⬇ Vai al Download</span>
+          </a>
+          <a href="#versioni" class="btn-3d btn-3d-secondary">
+            <span>📦 Sezione Versioni</span>
+          </a>
+        </div>
+        <div class="hero-meta">
+          <span>✔ Electron + React + Three.js</span>
+          <span>✔ Windows 10/11 (.exe)</span>
+          <span>✔ Java Auto-Runtime</span>
+        </div>
+      </div>
+
+      <div class="launcher-preview-card" id="tilt-card">
+        <div class="window-top">
+          <div class="window-dots">
+            <span></span><span></span><span></span>
+          </div>
+          <span style="font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; color: var(--text-muted);">
+            LGLauncher v<span id="card-latest-ver">1.0.0</span>
+          </span>
+        </div>
+        <div class="preview-stage">
+          <img src="logo.svg" alt="LGLauncher 3D" class="preview-logo-3d" />
+          <h3 style="font-size: 1.3rem; font-weight: 900; margin-bottom: 4px;">Pronto al Gioco</h3>
+          <p style="font-size: 0.88rem; color: var(--text-muted);">
+            API Mojang v2 • SkinViewer 3D • Account Microsoft & Offline
+          </p>
+          <div class="preview-stats">
+            <div class="stat-pill">
+              <strong>3D Voxel</strong>
+              Sfondo & UI Tattile
+            </div>
+            <div class="stat-pill">
+              <strong>Auto Java</strong>
+              Java 8 / 17 / 21
+            </div>
+            <div class="stat-pill">
+              <strong>0 Console</strong>
+              Avvio silenzioso
+            </div>
+          </div>
+        </div>
+        <a href="#versioni" class="btn-3d" style="width: 100%;">
+          ESPLORA LE VERSIONI DISPONIBILI
+        </a>
+      </div>
+    </section>
+
+    <!-- COSA DIMOSTRA IL LAUNCHER -->
+    <section id="funzionalita">
+      <div class="section-header">
+        <h2>Cosa dimostra <span style="color: var(--emerald);">LGLauncher</span></h2>
+        <p>
+          Ogni componente del launcher è progettato per offrire controllo totale sul gioco e un'esperienza visiva tridimensionale fluida.
+        </p>
+      </div>
+
+      <div class="features-grid">
+        <div class="card-3d">
+          <div class="card-icon">3D</div>
+          <h3>Motore Visivo & UI Tattile 3D</h3>
+          <p>
+            Animazione di avvio cinematografica con particelle cubiche, isola voxel fluttuante in React Three Fiber con parallasse al cursore, card inclinabili e pulsante GIOCA con pressione fisica.
+          </p>
+        </div>
+
+        <div class="card-3d">
+          <div class="card-icon">🧍</div>
+          <h3>Skin Viewer 3D Interattivo</h3>
+          <p>
+            Anteprima completa del personaggio ruotabile a 360° con zoom, nametag e animazioni selezionabili: Idle, Camminata, Corsa, Volo e Saluto.
+          </p>
+        </div>
+
+        <div class="card-3d">
+          <div class="card-icon">API</div>
+          <h3>Manifest Ufficiale Mojang</h3>
+          <p>
+            Sincronizzazione in tempo reale con <code class="code-inline">version_manifest_v2.json</code> per scaricare e avviare Release, Snapshot, Old Beta e Old Alpha con barra di progresso 3D.
+          </p>
+        </div>
+
+        <div class="card-3d">
+          <div class="card-icon">☕</div>
+          <h3>Java Integrato & Zero Terminali</h3>
+          <p>
+            Scarica in automatico il runtime Java ufficiale corretto (Java 8, 17 o 21) per ogni versione di Minecraft e avvia il gioco con <code class="code-inline">javaw.exe</code> senza finestre CMD aperte.
+          </p>
+        </div>
+
+        <div class="card-3d">
+          <div class="card-icon">🔐</div>
+          <h3>Account Microsoft & Offline</h3>
+          <p>
+            Supporto completo per l'autenticazione OAuth Microsoft (con token cifrati localmente) e modalità Offline con nickname libero e caricamento skin PNG personalizzata.
+          </p>
+        </div>
+
+        <div class="card-3d">
+          <div class="card-icon">⚙️</div>
+          <h3>Impostazioni, Server & Patch Notes</h3>
+          <p>
+            Slider RAM intelligente, argomenti JVM con preset, lista server con ping/MOTD dal vivo, notizie ufficiali Mojang e console integrata per i log del gioco.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- DOWNLOAD & VERSIONI -->
+    <section id="download">
+      <div class="section-header" id="versioni">
+        <h2>Download & <span style="color: var(--emerald);">Sezione Versioni</span></h2>
+        <p>
+          Scarica l'eseguibile <code class="code-inline">.exe</code> di LGLauncher per Windows. Ogni nuovo file aggiunto alla cartella delle release appare automaticamente qui.
+        </p>
+      </div>
+
+      <div class="download-box">
+        <div class="download-top">
+          <div>
+            <span class="badge" style="margin-bottom: 10px;">Ultima Release Consigliata</span>
+            <h3 style="font-size: 1.6rem; font-weight: 900;" id="latest-title">LGLauncher v1.0.0 (Windows)</h3>
+            <p style="color: var(--text-muted); font-size: 0.95rem;" id="latest-meta">
+              Pronto per il download diretto dalla cartella <code class="code-inline">/releases/</code>
+            </p>
+          </div>
+          <a href="#" class="btn-3d" id="primary-download-link" download>
+            ⬇ Scarica Ultima Versione (.EXE)
+          </a>
+        </div>
+
+        <div id="demo-banner" class="demo-alert" style="display: none;">
+          <strong>Nota Configurazione:</strong> Al momento è mostrato il segnaposto iniziale. Copia il tuo file <code class="code-inline">.exe</code> nella cartella <code class="code-inline">public/releases/</code>, avvia <code class="code-inline">AGGIORNA_E_DEPLOY.bat</code> (oppure esegui <code class="code-inline">firebase deploy</code>) per renderlo subito scaricabile!
+        </div>
+
+        <h4 style="margin-bottom: 16px; font-size: 1.05rem; color: var(--mint);">
+          Tutte le versioni pubblicate (<span id="versions-count">1</span>)
+        </h4>
+
+        <div class="versions-list" id="versions-list">
+          <!-- Popolato dinamicamente da releases/versions.json -->
+        </div>
+
+        <div class="deploy-guide" id="deploy">
+          <h4>🚀 Come pubblicare una nuova versione in 2 passaggi</h4>
+          <p style="color: var(--text-muted); font-size: 0.92rem;">
+            1. Metti il nuovo file <code class="code-inline">.exe</code> (es. <code class="code-inline">LGLauncher-Setup-1.1.0.exe</code>) dentro la cartella <code class="code-inline">public/releases/</code>.<br />
+            2. Fai doppio click su <code class="code-inline">AGGIORNA_E_DEPLOY.bat</code> (che aggiorna automaticamente <code class="code-inline">versions.json</code>) oppure lancia <code class="code-inline">firebase deploy</code> dal terminale.
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <p><strong>LGLauncher</strong> — Launcher desktop 3D per Minecraft: Java Edition. Non affiliato a Mojang Studios o Microsoft.</p>
+    </div>
+  </footer>
+
+  <script>
+    // 1. Caricamento dinamico delle versioni dalla cartella public/releases/versions.json
+    async function loadVersions() {
+      const listEl = document.getElementById('versions-list');
+      const countEl = document.getElementById('versions-count');
+      const latestTitleEl = document.getElementById('latest-title');
+      const latestMetaEl = document.getElementById('latest-meta');
+      const primaryLinkEl = document.getElementById('primary-download-link');
+      const heroBtnEl = document.getElementById('hero-download-btn');
+      const cardVerEl = document.getElementById('card-latest-ver');
+      const demoBanner = document.getElementById('demo-banner');
+
+      try {
+        const res = await fetch('releases/versions.json?t=' + Date.now());
+        if (!res.ok) throw new Error('Manifest non trovato');
+        const data = await res.json();
+        const files = data.files || [];
+
+        countEl.textContent = files.length;
+
+        if (files.length > 0) {
+          const latest = files[0];
+          const downloadUrl = 'releases/' + encodeURIComponent(latest.filename);
+
+          cardVerEl.textContent = latest.version;
+          latestTitleEl.textContent = `LGLauncher v${latest.version} — ${latest.filename}`;
+          latestMetaEl.textContent = `Dimensione: ${latest.size} • Data: ${latest.date} • Canale: ${latest.channel}`;
+
+          primaryLinkEl.href = downloadUrl;
+          primaryLinkEl.setAttribute('download', latest.filename);
+          heroBtnEl.href = downloadUrl;
+          heroBtnEl.setAttribute('download', latest.filename);
+
+          if (latest.demo) {
+            demoBanner.style.display = 'block';
+          }
+
+          listEl.innerHTML = files.map((item, idx) => {
+            const fileUrl = 'releases/' + encodeURIComponent(item.filename);
+            const isBeta = item.channel.toLowerCase() !== 'release';
+            return `
+              <div class="version-row">
+                <div class="version-info">
+                  <div class="version-title-line">
+                    <span class="version-tag ${isBeta ? 'beta' : ''}">v${item.version} • ${item.channel}</span>
+                    <span class="version-filename">${item.filename}</span>
+                    ${idx === 0 ? '<span style="color: var(--emerald); font-size: 0.78rem; font-weight: 700;">★ PIÙ RECENTE</span>' : ''}
+                  </div>
+                  <div class="version-meta">
+                    ${item.notes} — <strong>${item.size}</strong> (${item.date})
+                  </div>
+                </div>
+                <a href="${fileUrl}" download="${item.filename}" class="btn-3d btn-sm ${idx === 0 ? '' : 'btn-3d-secondary'}">
+                  ⬇ Scarica .EXE
+                </a>
+              </div>
+            `;
+          }).join('');
+        }
+      } catch (err) {
+        listEl.innerHTML = `<p style="color: var(--text-muted);">Nessun file trovato in <code>public/releases/</code>. Aggiungi un <code>.exe</code> ed esegui <code>firebase deploy</code>.</p>`;
+      }
+    }
+
+    loadVersions();
+
+    // 2. Effetto Tilt 3D sulla card preview
+    const tiltCard = document.getElementById('tilt-card');
+    if (tiltCard) {
+      tiltCard.addEventListener('mousemove', (e) => {
+        const rect = tiltCard.getBoundingClientRect();
+        const x = (e.clientX - rect.left) / rect.width - 0.5;
+        const y = (e.clientY - rect.top) / rect.height - 0.5;
+        tiltCard.style.transform = `perspective(900px) rotateY(${x * 10}deg) rotateX(${-y * 10}deg)`;
+      });
+      tiltCard.addEventListener('mouseleave', () => {
+        tiltCard.style.transform = 'perspective(900px) rotateY(0deg) rotateX(0deg)';
+      });
+    }
+
+    // 3. Sfondo animato con cubi 3D isometrici leggere in Canvas
+    const canvas = document.getElementById('bg-canvas');
+    const ctx = canvas.getContext('2d');
+    let width, height, cubes = [];
+
+    function resize() {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    for (let i = 0; i < 24; i++) {
+      cubes.push({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        size: 12 + Math.random() * 22,
+        speedY: 0.2 + Math.random() * 0.45,
+        phase: Math.random() * Math.PI * 2,
+        alpha: 0.08 + Math.random() * 0.16
+      });
+    }
+
+    function drawIsoCube(x, y, s, alpha) {
+      const h = s * 0.55;
+      // Top face
+      ctx.fillStyle = `rgba(74, 222, 128, ${alpha * 1.3})`;
+      ctx.beginPath();
+      ctx.moveTo(x, y - h);
+      ctx.lineTo(x + s, y);
+      ctx.lineTo(x, y + h);
+      ctx.lineTo(x - s, y);
+      ctx.closePath();
+      ctx.fill();
+
+      // Left face
+      ctx.fillStyle = `rgba(22, 163, 74, ${alpha})`;
+      ctx.beginPath();
+      ctx.moveTo(x - s, y);
+      ctx.lineTo(x, y + h);
+      ctx.lineTo(x, y + h + s);
+      ctx.lineTo(x - s, y + s);
+      ctx.closePath();
+      ctx.fill();
+
+      // Right face
+      ctx.fillStyle = `rgba(20, 83, 45, ${alpha * 1.1})`;
+      ctx.beginPath();
+      ctx.moveTo(x + s, y);
+      ctx.lineTo(x, y + h);
+      ctx.lineTo(x, y + h + s);
+      ctx.lineTo(x + s, y + s);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function animate() {
+      ctx.clearRect(0, 0, width, height);
+      cubes.forEach(c => {
+        c.y -= c.speedY;
+        c.phase += 0.015;
+        if (c.y < -60) {
+          c.y = height + 60;
+          c.x = Math.random() * width;
+        }
+        drawIsoCube(c.x + Math.sin(c.phase) * 14, c.y, c.size, c.alpha);
+      });
+      requestAnimationFrame(animate);
+    }
+    animate();
+  </script>
+</body>
+</html>

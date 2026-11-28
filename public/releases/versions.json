@@ -1,0 +1,15 @@
+{
+  "updatedAt": "2026-11-28 17:54",
+  "latest": "1.0.0",
+  "files": [
+    {
+      "version": "1.0.0",
+      "filename": "LGLauncher Setup 1.0.0.exe",
+      "size": "92.9 MB",
+      "date": "28/11/2026",
+      "channel": "Release",
+      "notes": "Build desktop LGLauncher v1.0.0 per Windows.",
+      "demo": false
+    }
+  ]
+}
